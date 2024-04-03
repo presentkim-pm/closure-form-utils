@@ -30,43 +30,44 @@ use pocketmine\form\Form;
 use pocketmine\player\Player;
 
 class BaseSelectForm implements Form{
-	/** @var string[][] */
-	protected array $buttons = [];
 
-	/** @var \Closure[] */
-	protected array $handlers = [];
+    /** @var string[][] */
+    protected array $buttons = [];
 
-	/**
-	 * @param string                         $title
-	 * @param string                         $content
-	 * @param \Closure[]                     $buttons button_text => button_handler
-	 *
-	 * @phpstan-param array<string, Closure> $buttons
-	 */
-	public function __construct(
-		private string $title,
-		private string $content,
-		array $buttons
-	){
-		foreach($buttons as $text => $handler){
-			$this->buttons[] = ["text" => $text];
-			$this->handlers[] = $handler;
-		}
-	}
+    /** @var \Closure[] */
+    protected array $handlers = [];
 
-	public function jsonSerialize() : array{
-		return [
-			"type" => "form",
-			"title" => $this->title,
-			"content" => $this->content,
-			"buttons" => $this->buttons
-		];
-	}
+    /**
+     * @param string                         $title
+     * @param string                         $content
+     * @param \Closure[]                     $buttons button_text => button_handler
+     *
+     * @phpstan-param array<string, Closure> $buttons
+     */
+    public function __construct(
+        private string $title,
+        private string $content,
+        array $buttons
+    ){
+        foreach($buttons as $text => $handler){
+            $this->buttons[] = ["text" => $text];
+            $this->handlers[] = $handler;
+        }
+    }
 
-	public function handleResponse(Player $player, mixed $data) : void{
-		if($data === null){
-			return;
-		}
-		($this->handlers[$data])($player, $data);
-	}
+    public function jsonSerialize() : array{
+        return [
+            "type" => "form",
+            "title" => $this->title,
+            "content" => $this->content,
+            "buttons" => $this->buttons
+        ];
+    }
+
+    public function handleResponse(Player $player, mixed $data) : void{
+        if($data === null){
+            return;
+        }
+        ($this->handlers[$data])($player, $data);
+    }
 }

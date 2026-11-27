@@ -1,7 +1,8 @@
 <!-- PROJECT BADGES -->
 <div align="center">
 
-[![Poggit CI][poggit-ci-badge]][poggit-ci-url]
+[![Packagist][packagist-badge]][packagist-url]
+[![CI][ci-badge]][ci-url]
 [![Stars][stars-badge]][stars-url]
 [![License][license-badge]][license-url]
 
@@ -11,56 +12,120 @@
 <!-- PROJECT LOGO -->
 <br />
 <div align="center">
-  <img src="https://raw.githubusercontent.com/presentkim-pm/closure-form-utils/main/assets/icon.png" alt="Logo" width="80" height="80"/>
   <h3>closure-form-utils</h3>
   <p align="center">
-    Provides utils for handling form response via closure function!
+    Handle form answers with closures instead of writing a <code>Form</code> class per menu.
 
-[View in Poggit][poggit-ci-url] · [Report a bug][issues-url] · [Request a feature][issues-url]
+[Packagist][packagist-url] · [Changelog](CHANGELOG.md) · [Report a bug][issues-url] · [Request a feature][issues-url]
 
   </p>
 </div>
 
-
-<!-- ABOUT THE PROJECT -->
-
-## About The Project
-
-:heavy_check_mark: Provides `BaseInputForm` class for handle one input data
-
-- `kim\present\utils\closureform\BaseInputForm`
--
-
-:heavy_check_mark: Provides `BaseSelectForm` class for handle listed buttons
-
-- `kim\present\utils\closureform\BaseSelectForm`
+```php
+$player->sendForm(new BaseSelectForm("Menu", "Where to?", [
+    "Spawn" => fn(Player $player, int $index) => $player->teleport($spawn),
+    "Shop"  => fn(Player $player, int $index) => $shop->open($player),
+]));
+```
 
 -----
 
-## Installation
+## 🌟 Why closure-form-utils?
 
-See [Official Poggit Virion Documentation](https://github.com/poggit/support/blob/master/virion.md)
+Every menu normally needs its own `Form` subclass just to route one answer. These two classes keep the handler next to
+the code that opens the form.
+
+- **Closures** : the handler is a plain `Closure`, no subclass per menu
+- **Two building blocks** : `BaseSelectForm` (a list of buttons) and `BaseInputForm` (one text input)
+- **Safe** : answers from a tampered client (wrong type, button index out of range) throw `FormValidationException`,
+  which `Player::onFormSubmit()` logs, instead of an uncaught `TypeError` / undefined key
+- **Tested** : on PHP 8.4 / 8.5 against the real `Player::sendForm()` / `Player::onFormSubmit()`
 
 -----
 
-## How to use?
+## 📦 Installation
 
-See [Main Document](https://github.com/presentkim-pm/closure-form-utils/blob/main/docs/README.md)
+```sh
+composer require presentkim/closure-form-utils
+```
+
+| Requirement | Version                                                           |
+|-------------|-------------------------------------------------------------------|
+| Server      | [axolotl-pm/PocketMine-MP][axolotl-url] (fork of PocketMine-MP 5) |
+| PHP         | **8.4** or newer                                                  |
+
+> The Poggit virion for the original PocketMine-MP 5.44 and older is kept on the
+> [`legacy/pmmp-5.44`][legacy-url] branch (no longer maintained).
 
 -----
 
-## License
+## 🚀 Quick start
 
-Distributed under the **MIT**. See [LICENSE][license-url] for more information
+```php
+use kim\present\utils\closureform\BaseInputForm;
+use kim\present\utils\closureform\BaseSelectForm;
+
+$player->sendForm(new BaseSelectForm(
+    "Main menu",
+    "Pick one",
+    [
+        "Spawn" => function(Player $player, int $index) : void{ /* index is 0 */ },
+        "Shop"  => function(Player $player, int $index) : void{ /* index is 1 */ },
+    ],
+    onClose: fn(Player $player) => $player->sendMessage("Bye")
+));
+
+$player->sendForm(new BaseInputForm(
+    "Rename",
+    "New name",
+    onSuccess: fn(Player $player, string $text) => $player->setDisplayName($text),
+    onCancel: fn(Player $player) => $player->sendMessage("Cancelled"),
+    placeholder: "Steve"
+));
+```
+
+-----
+
+## 📖 API reference
+
+| Class                                                                                 | Description                                              |
+|---------------------------------------------------------------------------------------|----------------------------------------------------------|
+| `new BaseSelectForm(string $title, string $content, array $buttons, ?Closure $onClose)` | Button list. `$buttons` is `button text => Closure`      |
+| `new BaseInputForm(string $title, string $inputText, Closure $onSuccess, ?Closure $onCancel, string $placeholder, ?string $default)` | One input. `$onSuccess` gets the **trimmed** text |
+
+- Button handlers are called as `fn(Player $player, int $buttonIndex)`, `$onClose` / `$onCancel` as `fn(Player $player)`.
+- Closing the form calls `$onClose` / `$onCancel` when given, otherwise nothing happens.
+- A response that does not fit the form (non-integer or out-of-range button index, non-string input) throws
+  `pocketmine\form\FormValidationException`.
+- A non-`Closure` button handler throws `InvalidArgumentException` when the form is created.
+
+-----
+
+## 🧪 Development
+
+```sh
+composer install --ignore-platform-req='ext-*'
+composer test
+```
+
+-----
+
+## 📄 License
+
+Distributed under the **MIT** License. See [LICENSE][license-url] for more information.
 
 
-[poggit-ci-badge]: https://poggit.pmmp.io/ci.shield/presentkim-pm/closure-form-utils/closure-form-utils?style=for-the-badge
+[packagist-badge]: https://img.shields.io/packagist/v/presentkim/closure-form-utils.svg?style=for-the-badge
+
+[packagist-url]: https://packagist.org/packages/presentkim/closure-form-utils
+
+[ci-badge]: https://img.shields.io/github/actions/workflow/status/presentkim-pm/closure-form-utils/ci.yml?branch=main&style=for-the-badge
+
+[ci-url]: https://github.com/presentkim-pm/closure-form-utils/actions/workflows/ci.yml
 
 [stars-badge]: https://img.shields.io/github/stars/presentkim-pm/closure-form-utils.svg?style=for-the-badge
 
 [license-badge]: https://img.shields.io/github/license/presentkim-pm/closure-form-utils.svg?style=for-the-badge
-
-[poggit-ci-url]: https://poggit.pmmp.io/ci/presentkim-pm/closure-form-utils/closure-form-utils
 
 [stars-url]: https://github.com/presentkim-pm/closure-form-utils/stargazers
 
@@ -68,4 +133,6 @@ Distributed under the **MIT**. See [LICENSE][license-url] for more information
 
 [license-url]: https://github.com/presentkim-pm/closure-form-utils/blob/main/LICENSE
 
-[project-icon]: https://raw.githubusercontent.com/presentkim-pm/closure-form-utils/main/assets/icon.png
+[legacy-url]: https://github.com/presentkim-pm/closure-form-utils/tree/legacy/pmmp-5.44
+
+[axolotl-url]: https://github.com/axolotl-pm/PocketMine-MP

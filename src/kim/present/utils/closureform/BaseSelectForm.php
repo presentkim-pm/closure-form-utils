@@ -27,30 +27,47 @@ declare(strict_types=1);
 namespace kim\present\utils\closureform;
 
 use pocketmine\form\Form;
+use pocketmine\form\FormValidationException;
 use pocketmine\player\Player;
 
+use function count;
+use function get_debug_type;
+use function is_int;
+
+/**
+ * A simple form with a list of buttons, each with its own handler.
+ */
 class BaseSelectForm implements Form{
 
-    /** @var string[][] */
+    /** @var list<array{text: string}> */
     protected array $buttons = [];
 
-    /** @var \Closure[] */
+    /** @var list<\Closure> */
     protected array $handlers = [];
 
     /**
-     * @param string                         $title
-     * @param string                         $content
-     * @param \Closure[]                     $buttons button_text => button_handler
+     * @param string                              $title
+     * @param string                              $content
+     * @param \Closure[]                          $buttons button_text => button_handler
+     * @param \Closure|null                       $onClose Called with the player when the form was closed
      *
-     * @phpstan-param array<string, Closure> $buttons
+     * @phpstan-param array<string, \Closure(Player, int) : void> $buttons
+     * @phpstan-param \Closure(Player) : void|null $onClose
+     *
+     * @throws \InvalidArgumentException if a handler is not a closure
      */
     public function __construct(
         private string $title,
         private string $content,
-        array $buttons
+        array $buttons,
+        private \Closure|null $onClose = null
     ){
         foreach($buttons as $text => $handler){
-            $this->buttons[] = ["text" => $text];
+            if(!$handler instanceof \Closure){
+                throw new \InvalidArgumentException("Handler of button \"$text\" must be a Closure, got " . get_debug_type($handler));
+            }
+            //Array keys that look like integers are ints in PHP, but the client requires a string
+            $this->buttons[] = ["text" => (string) $text];
             $this->handlers[] = $handler;
         }
     }
@@ -66,7 +83,13 @@ class BaseSelectForm implements Form{
 
     public function handleResponse(Player $player, mixed $data) : void{
         if($data === null){
+            if($this->onClose !== null){
+                ($this->onClose)($player);
+            }
             return;
+        }
+        if(!is_int($data) || $data < 0 || $data >= count($this->handlers)){
+            throw new FormValidationException("Expected a button index between 0 and " . (count($this->handlers) - 1) . ", got " . get_debug_type($data) . (is_int($data) ? " $data" : ""));
         }
         ($this->handlers[$data])($player, $data);
     }

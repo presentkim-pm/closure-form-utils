@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0 (2026-12-02)
+
+### ✨ Features
+- `BaseConfirmForm`: a two-button confirm form (modal) with `onConfirm` / `onCancel` closures and a `dangerous` option
+  that colors the confirm text red. Closing the form calls `onCancel`.
+  Created with `BaseConfirmForm::create()` or `new BaseConfirmForm()`.
+
+### 📝 Documentation
+- Document `BaseConfirmForm` in the README.
+
 ## 2.0.0 (2026-11-27)
 
 The Poggit virion version for the original [pmmp/PocketMine-MP](https://github.com/pmmp/PocketMine-MP) 5.x is kept on the

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace kim\present\utils\closureform\tests;
 
+use kim\present\utils\closureform\BaseConfirmForm;
 use kim\present\utils\closureform\BaseInputForm;
 use kim\present\utils\closureform\BaseSelectForm;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -115,6 +116,68 @@ final class ClosureFormTest extends TestCase{
             static function() : void{ self::fail("must not succeed"); },
             static function() : void{ self::fail("must not cancel"); }
         );
+        $this->expectException(FormValidationException::class);
+        $form->handleResponse($this->createPlayer(), $data);
+    }
+
+    public function testConfirmFormJson() : void{
+        $noop = static function(Player $p) : void{};
+        self::assertSame([
+            "type" => "modal",
+            "title" => "Title",
+            "content" => "Sure?",
+            "button1" => "Yes",
+            "button2" => "No"
+        ], $this->json(BaseConfirmForm::create("Title", "Sure?", "Yes", "No", $noop)));
+
+        $form = BaseConfirmForm::create("T", "C", "Delete", "No", $noop, null, true);
+        self::assertSame("§cDelete", $this->json($form)["button1"]);
+    }
+
+    public function testConfirmFormThroughPlayer() : void{
+        $player = $this->createPlayer();
+        $calls = [];
+        $form = BaseConfirmForm::create(
+            "T",
+            "C",
+            "Yes",
+            "No",
+            function(Player $p) use (&$calls, $player) : void{
+                self::assertSame($player, $p);
+                $calls[] = "confirm";
+            },
+            function(Player $p) use (&$calls) : void{ $calls[] = "cancel"; }
+        );
+        $player->sendForm($form);
+        self::assertTrue($player->onFormSubmit($this->sent[0][0], true));
+        self::assertSame(["confirm"], $calls);
+
+        $form->handleResponse($player, false);
+        $form->handleResponse($player, null);
+        self::assertSame(["confirm", "cancel", "cancel"], $calls);
+    }
+
+    public function testConfirmFormCancelWithoutHandlerIsSilent() : void{
+        $form = BaseConfirmForm::create("T", "C", "Y", "N", static function() : void{ self::fail("must not confirm"); });
+        $form->handleResponse($this->createPlayer(), false);
+        $form->handleResponse($this->createPlayer(), null);
+        $this->addToAssertionCount(1);
+    }
+
+    /** @return array<string, array{mixed}> */
+    public static function invalidConfirmResponses() : array{
+        return [
+            "int" => [1],
+            "string" => ["true"],
+            "array" => [[true]],
+            "float" => [1.0],
+        ];
+    }
+
+    #[DataProvider('invalidConfirmResponses')]
+    public function testConfirmFormTamperedResponseThrowsValidationException(mixed $data) : void{
+        $fail = static function() : void{ self::fail("must not be called"); };
+        $form = BaseConfirmForm::create("T", "C", "Y", "N", $fail, $fail);
         $this->expectException(FormValidationException::class);
         $form->handleResponse($this->createPlayer(), $data);
     }

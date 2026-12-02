@@ -36,7 +36,7 @@ Every menu normally needs its own `Form` subclass just to route one answer. Thes
 the code that opens the form.
 
 - **Closures** : the handler is a plain `Closure`, no subclass per menu
-- **Two building blocks** : `BaseSelectForm` (a list of buttons) and `BaseInputForm` (one text input)
+- **Three building blocks** : `BaseSelectForm` (a list of buttons), `BaseInputForm` (one text input) and `BaseConfirmForm` (confirm / cancel)
 - **Safe** : answers from a tampered client (wrong type, button index out of range) throw `FormValidationException`,
   which `Player::onFormSubmit()` logs, instead of an uncaught `TypeError` / undefined key
 - **Tested** : on PHP 8.4 / 8.5 against the real `Player::sendForm()` / `Player::onFormSubmit()`
@@ -51,7 +51,7 @@ Both send the same forms; they differ in how you receive the answer.
 |---|---|---|
 | Style | `yield from $form->send($player)` inside `Await::f2c()` | a `Closure` per button or for the input |
 | Dependency | `sof3/await-generator` | none |
-| Forms | `ModalForm`, `SimpleForm`, `CustomForm` (any elements) | `BaseSelectForm` (buttons), `BaseInputForm` (one text input) |
+| Forms | `ModalForm`, `SimpleForm`, `CustomForm` (any elements) | `BaseSelectForm` (buttons), `BaseInputForm` (one text input), `BaseConfirmForm` (two buttons) |
 | Fits | multi-step flows: ask, check, ask again, then act | one menu whose buttons each do one thing |
 
 Pick libasynform when the plugin already uses await-generator or the flow has more than one form. Pick
@@ -78,6 +78,7 @@ composer require presentkim/closure-form-utils
 ## 🚀 Quick start
 
 ```php
+use kim\present\utils\closureform\BaseConfirmForm;
 use kim\present\utils\closureform\BaseInputForm;
 use kim\present\utils\closureform\BaseSelectForm;
 
@@ -98,6 +99,16 @@ $player->sendForm(new BaseInputForm(
     onCancel: fn(Player $player) => $player->sendMessage("Cancelled"),
     placeholder: "Steve"
 ));
+
+$player->sendForm(BaseConfirmForm::create(
+    "Delete island",
+    "This cannot be undone.",
+    "Delete",
+    "Keep",
+    onConfirm: fn(Player $player) => $player->sendMessage("Deleted"),
+    onCancel: fn(Player $player) => $player->sendMessage("Cancelled"),
+    dangerous: true // colors the confirm button red
+));
 ```
 
 -----
@@ -108,10 +119,11 @@ $player->sendForm(new BaseInputForm(
 |---------------------------------------------------------------------------------------|----------------------------------------------------------|
 | `new BaseSelectForm(string $title, string $content, array $buttons, ?Closure $onClose)` | Button list. `$buttons` is `button text => Closure`      |
 | `new BaseInputForm(string $title, string $inputText, Closure $onSuccess, ?Closure $onCancel, string $placeholder, ?string $default)` | One input. `$onSuccess` gets the **trimmed** text |
+| `BaseConfirmForm::create(string $title, string $content, string $confirmText, string $cancelText, Closure $onConfirm, ?Closure $onCancel, bool $dangerous)` | Two-button modal. `$dangerous` colors the confirm text red (`§c`) |
 
-- Button handlers are called as `fn(Player $player, int $buttonIndex)`, `$onClose` / `$onCancel` as `fn(Player $player)`.
-- Closing the form calls `$onClose` / `$onCancel` when given, otherwise nothing happens.
-- A response that does not fit the form (non-integer or out-of-range button index, non-string input) throws
+- Button handlers are called as `fn(Player $player, int $buttonIndex)`, `$onClose` / `$onCancel` / `$onConfirm` as `fn(Player $player)`.
+- Closing the form calls `$onClose` / `$onCancel` when given, otherwise nothing happens. For `BaseConfirmForm` both the cancel button and closing call `$onCancel`.
+- A response that does not fit the form (non-integer or out-of-range button index, non-string input, non-bool confirm answer) throws
   `pocketmine\form\FormValidationException`.
 - A non-`Closure` button handler throws `InvalidArgumentException` when the form is created.
 
